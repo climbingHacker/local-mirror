@@ -3,6 +3,8 @@ import mysql.connector
 import gzip
 from pathlib import Path
 import os
+import gnupg
+import datetime
 
 
 class mirror:
@@ -12,7 +14,7 @@ class mirror:
             return 0
         return 1
 
-    def __init__(self, url, db=None, distros=None, mirrorPath=None):
+    def __init__(self, url, db=None, distros=None, mirrorPath=None, gpg=None):
         """
         Initializes a new instance of the mirror class.
         Args:
@@ -26,15 +28,45 @@ class mirror:
         self.db_cursor = db.cursor() if db else None
         self.distros = distros
         self.localpath = mirrorPath
+        self.gpg = gpg if gpg else gnupg.GPG()
 
     def syncdb(self):
         if not self._mirror__checkdb:
             return 0
-        sql_query = f"""-- sql
+        sql_package_query = """--sql
                                     INSERT INTO packages (package, distro, arch, component, version, filename, size, sha256sum) 
+                                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s)"""
+        sql_Release_query = """--sql
+                                    INSERT INTO releases (origin, label, suite, version, codename, date, archs, components)
                                     VALUES (%s, %s, %s, %s, %s, %s, %s, %s)"""
         data = []
         for distro in self.distros:
+            release_response = requests.get(f"{self.url}/dists/{distro.name}/InRelease")
+            release = gpg.verify(response.text, extra_args=['-o', '-'])
+            # TODO: ####################
+            # TODO: enforce verification
+            # TODO: ####################
+            for line in release.splitlines():
+                if line.startswith("Origin:"):
+                    origin = line.split(":")[1].strip()
+                elif line.startswith("Label:"):
+                    label = line.split(":")[1].strip()
+                elif line.startswith("Suite:"):
+                    suite = line.split(":")[1].strip
+                elif line.startswith("Version:"):
+                    version = line.split(":")[1].strip()
+                elif line.startswith("Codename:"):
+                    codename = line.split(":")[1].strip()
+                elif line.startswith("Date:"):
+                    date = line.split(":")[1].strip()
+                    dateobj = datetime.datetime.strptime(date, "%a, %d %m %b %Y %H:%M:%S %Z")
+                    date = dateobj.strftime("%Y-%m-%d")
+                elif line.startswith("Architectures:"):
+                    architecture = line.split(":")[1].strip()
+                elif line.startswith("Components:"):
+                    components = line.split(":")[1].strip()
+                self.db_cursor.execute(sql_Release_query, [origin, label, suite, version, codename, date, architecture, components])
+
             for arch in distro.architectures:
                 for component in distro.components:
                     response = requests.get(
@@ -78,7 +110,7 @@ class mirror:
                                     ]
                                 )
                 print(f"Parsed {distro.name}")
-                self.db_cursor.executemany(sql_query, data)
+                self.db_cursor.executemany(sql_package_query, data)
                 self.db.commit()
                 print(f"Inserrted {distro.name}")
                 data = []
