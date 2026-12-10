@@ -11,25 +11,46 @@ db_cursor = db.cursor()
 db_cursor.execute("CREATE DATABASE IF NOT EXISTS debian")
 db_cursor.execute("USE debian")
 db_cursor.execute(
-    """-- sql
-        CREATE TABLE IF NOT EXISTS distros (
-            id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-            distro VARCHAR(255),
-            amd64 BOOLEAN NOT NULL,
-            i386 BOOLEAN NOT NULL,
-            arm64 BOOLEAN NOT NULL,
-            armhf BOOLEAN NOT NULL,
-            riscv64 BOOLEAN NOT NULL,
-            armel BOOLEAN NOT NULL,
-            loong64 BOOLEAN NOT NULL,
-            ppc64el BOOLEAN NOT NULL,
-            s390x BOOLEAN NOT NULL
-        ) WITH SYSTEM VERSIONING
+    """--sql
+      CREATE TABLE IF NOT EXISTS distros (
+        id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        distro VARCHAR(255),
+        amd64 BOOLEAN NOT NULL,
+        i386 BOOLEAN NOT NULL,
+        arm64 BOOLEAN NOT NULL,
+        armhf BOOLEAN NOT NULL,
+        riscv64 BOOLEAN NOT NULL,
+        armel BOOLEAN NOT NULL,
+        loong64 BOOLEAN NOT NULL,
+        ppc64el BOOLEAN NOT NULL,
+        s390x BOOLEAN NOT NULL
+      )
+      WITH
+        SYSTEM VERSIONING
+    """
+)
+db_cursor.execute(
+    """--sql
+      CREATE TABLE IF NOT EXISTS releases (
+        distro VARCHAR(255) PRIMARY KEY,
+        BOOLEAN NOT NULL,
+        origin VARCHAR(255),
+        label VARCHAR(255),
+        suite VARCHAR(255),
+        version VARCHAR(32),
+        codename VARCHAR(32),
+        date DATE,
+        architecture VARCHAR(255),
+        components VARCHAR(255),
+
+      )
+      WITH
+        SYSTEM VERSIONING
     """
 )
 
 db_cursor.execute(
-    """-- sql
+    """--sql
     CREATE TABLE IF NOT EXISTS packages (
         id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
         package VARCHAR(255),
@@ -47,7 +68,7 @@ db_cursor.execute(
 )
 
 db_cursor.execute(
-    """-- sql
+    """--sql
         CREATE TABLE IF NOT EXISTS packages_tracked (
         package VARCHAR(255) NOT NULL PRIMARY KEY,
         distro ENUM({distros}),
@@ -55,6 +76,20 @@ db_cursor.execute(
         distros=",".join([f"'{d}'" for d in config["distributions"]]),
         architectures=",".join([f"'{a}'" for a in config["architectures"]]),
     )
+)
+db_cursor.execute(
+    """--sql
+    CREATE TABLE IF NOT EXISTS releases (
+        origin VARCHAR(128),
+        label VARCHAR(128),
+        suite VARCHAR(128),
+        version VARCHAR(32),
+        codename VARCHAR(128),
+        date DATE,
+        archs VARCHAR(512),
+        components VARCHAR(512)
+    )
+    """
 )
 
 # for distro in config["distributions"]:
