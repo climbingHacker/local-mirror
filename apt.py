@@ -33,12 +33,31 @@ class mirror:
     def syncdb(self):
         if not self._mirror__checkdb:
             return 0
-        sql_package_query = """--sql
+        sql_package_query = """-- sql
                                     INSERT INTO packages (package, distro, arch, component, version, filename, size, sha256sum) 
-                                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s)"""
-        sql_Release_query = """--sql
-                                    INSERT INTO releases (origin, label, suite, version, codename, date, archs, components)
-                                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s)"""
+                                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                                    ON DUPLICATE KEY UPDATE
+                                    distro = VALUES(distro),
+                                    arch = VALUES(arch),
+                                    component = VALUES(component),
+                                    version = VALUES(version),
+                                    filename = VALUES(filename),
+                                    size = VALUES(size),
+                                    sha256sum = VALUES(sha256sum)
+                                    """
+        sql_Release_query = """-- sql
+                                    INSERT INTO releases (distro, origin, label, suite, version, codename, date, architecture, components) 
+                                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s) 
+                                    ON DUPLICATE KEY UPDATE
+                                    origin = VALUES(origin),
+                                    label = VALUES(label),
+                                    suite = VALUES(suite),
+                                    version = VALUES(version),
+                                    codename = VALUES(codename),
+                                    date = VALUES(date),
+                                    architecture = VALUES(architecture),
+                                    components = VALUES(components)
+"""
         data = []
         for distro in self.distros:
             release_response = requests.get(f"{self.url}/dists/{distro.name}/InRelease")
