@@ -7,15 +7,13 @@ from pathlib import Path
 import os
 from flask import stream_with_context
 
-CHUNK = 1024 * 1024
+CHUNK = 1024 * 1024 # 1Mib
 
 with open("mirror.toml", "rb") as f:
     config = tomllib.load(f)
 
 app = flask.Flask(
     __name__,
-    static_url_path="",
-    static_folder="./mirror",
     template_folder="./templates",
 )
 db = mysql.connector.connect(
@@ -26,35 +24,46 @@ db_cursor.execute("USE debian")
 mirror = apt.mirror(
     config["mirror"], db, [apt.distro(d) for d in config["distributions"]]
 )
-# mirror.syncdb()
 
 
 @app.route("/")
 def index():
     return "test"
 
+@app.route("/debian/dists/<dist>/<component>/binary-<arch>/Packages.gz")
+def servePackages(dist, component, arch):
+    path = os.path.join(".", "mirror", dist, component, f"binary-{arch}", "Packages.gz")
+    return flask.send_file(path, mimetype="application/gzip")
+
+# @app.route("/debian/dists/<dist>/InRelease")
+# def serveInRelease(dist):
+#     return flask.Response("none")
+@app.route("/debian/dists/<dist>/Release")
+def serveRelease(dist):
+    return flask.Response(mirror.generateRelease(dist))
+
 
 @app.route("/debian/pool/<component>/<letter>/<package>/<filename>")
 def package(component, letter, package, filename):
     if (mirror.package_tracked(package)
-        and Path("mirror/pool/{component}/{letter}/{package}/{filename}").exists()
+        and Path(f"mirror/pool/{component}/{letter}/{package}/{filename}").exists()
     ):
-        with open(f"mirror/pool/{component}/{letter}/{package}/{filename}", "rb") as p:
-            return flask.send_file(p)
+        path = Path(f"mirror/pool/{component}/{letter}/{package}/{filename}")
+        return flask.send_file(path)
     req = requests.get(
         config["mirror"] + f"/pool/{component}/{letter}/{package}/{filename}",
         stream=True,
         timeout=(10, None),
     )
-    req.raw.decode_content = True
+    #req.raw.decode_content = True
     folder_path = Path(
-        os.getcwd() + os.path.join(f"mirror/pool/{component}/{letter}/{package}")
+        Path(f"mirror/pool/{component}/{letter}/{package}")
     )  # define folder structure
     if not os.path.exists(folder_path):  # create folders if not exists
         os.makedirs(folder_path)
-
+    file_path = f"mirror/pool/{component}/{letter}/{package}/{filename}.part"
     local = open(
-        f"mirror/pool/{component}/{letter}/{package}/{filename}.part",
+        file_path,
         "wb+",
     )
 
@@ -70,8 +79,8 @@ def package(component, letter, package, filename):
             local.close()
             req.close()
             os.replace(
-                "mirror/pool/{component}/{letter}/{package}/{filename}.part}",
-                "mirror/pool/{component}/{letter}/{package}/{filename}",
+                f"mirror/pool/{component}/{letter}/{package}/{filename}.part",
+                f"mirror/pool/{component}/{letter}/{package}/{filename}",
             )
             mirror.track_package(package)
 
@@ -80,4 +89,5 @@ def package(component, letter, package, filename):
 
 
 if __name__ == "__main__":
+    mirror.syncdb()
     app.run(host="0.0.0.0", port=5000, debug=True)

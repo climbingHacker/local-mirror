@@ -141,6 +141,25 @@ class mirror:
                 print(f"Inserrted {distro.name}")
                 data = []
         return self
+    
+    def generateRelease(self, dist):
+        self.db_cursor.execute(
+            "SELECT * FROM releases WHERE distro = %s", ([dist])
+        )
+        release = self.db_cursor.fetchone()
+        releasestr = f"""
+        Origin: {release[1]}\n
+        Label: {release[2]}\n
+        Suite: {release[3]}\n
+        Verion: {release[4]}\n
+        Codename: {release[5]}\n
+        Date: {release[6].strftime('%Y-%m-%d')}\n
+        Architectures: {release[7]}\n
+        Components: {release[8]}
+        """
+        return releasestr
+
+    #def generateInRelease(self, dist):
 
     def package_tracked(self, name):
         if not self._mirror__checkdb:
