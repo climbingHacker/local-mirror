@@ -61,31 +61,38 @@ class mirror:
         data = []
         for distro in self.distros:
             release_response = requests.get(f"{self.url}/dists/{distro.name}/InRelease")
-            release = gpg.verify(response.text, extra_args=['-o', '-'])
+            release = self.gpg.verify(release_response.text, extra_args=['-o', '-'])
             # TODO: ####################
             # TODO: enforce verification
             # TODO: ####################
-            for line in release.splitlines():
+            
+            for line in release.data.decode("utf-8").splitlines():
                 if line.startswith("Origin:"):
                     origin = line.split(":")[1].strip()
                 elif line.startswith("Label:"):
                     label = line.split(":")[1].strip()
                 elif line.startswith("Suite:"):
-                    suite = line.split(":")[1].strip
+                    suite = line.split(":")[1].strip()
                 elif line.startswith("Version:"):
                     version = line.split(":")[1].strip()
                 elif line.startswith("Codename:"):
                     codename = line.split(":")[1].strip()
                 elif line.startswith("Date:"):
-                    date = line.split(":")[1].strip()
-                    dateobj = datetime.datetime.strptime(date, "%a, %d %m %b %Y %H:%M:%S %Z")
+                    date = line.replace("Date: ", "")
+                    dateobj = datetime.datetime.strptime(date, "%a, %d %b %Y %H:%M:%S %Z")
                     date = dateobj.strftime("%Y-%m-%d")
                 elif line.startswith("Architectures:"):
                     architecture = line.split(":")[1].strip()
                 elif line.startswith("Components:"):
                     components = line.split(":")[1].strip()
-                self.db_cursor.execute(sql_Release_query, [origin, label, suite, version, codename, date, architecture, components])
-
+            self.db_cursor.execute(f"""SELECT date FROM releases WHERE distro = "{distro.name}" """)
+            oldDate = self.db_cursor.fetchone()[0].strftime("%Y-%m-%d")
+            if oldDate == date:
+                print(f"allready Downloaded: {distro.name}")
+                continue
+            else:
+                print(f"{oldDate} != {date}")
+            self.db_cursor.execute(sql_Release_query, [distro.name, origin, label, suite, version, codename, date, architecture, components])
             for arch in distro.architectures:
                 for component in distro.components:
                     response = requests.get(
