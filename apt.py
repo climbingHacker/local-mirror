@@ -86,7 +86,11 @@ class mirror:
                 elif line.startswith("Components:"):
                     components = line.split(":")[1].strip()
             self.db_cursor.execute(f"""SELECT date FROM releases WHERE distro = "{distro.name}" """)
-            oldDate = self.db_cursor.fetchone()[0].strftime("%Y-%m-%d")
+            tmp = self.db_cursor.fetchone()
+            if tmp:
+                oldDate = tmp[0].strftime("%Y-%m-%d")
+            else:
+                oldDate = datetime.date.fromtimestamp(0)
             if oldDate == date:
                 print(f"allready Downloaded: {distro.name}")
                 continue
