@@ -88,16 +88,25 @@ db_cursor.execute(
     )
     """
 )
-
-# for distro in config["distributions"]:
-#     for arch in config["architectures"]:
-#         for component in config["components"]:
-#             db_cursor.execute("""-- sql
-#                 CREATE TABLE IF NOT EXISTS {distro}_{arch}_{component} (
-#                     id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-#                     package VARCHAR(255),
-#                     version VARCHAR(255),
-#                     filename VARCHAR(255),
-#                     size BIGINT,
-#                     sha256sum VARCHAR(64)
-#                 ) WITH SYSTEM VERSIONING""".format(distro=distro, arch=arch, component=component.replace("-", "")))
+db_cursor.execute("CREATE DATABASE IF NOT EXISTS arch")
+db_cursor.execute("USE arch")
+db_cursor.execute(
+    """-- sql
+    CREATE TABLE IF NOT EXISTS packages (
+        filename VARCHAR(512),
+        name VARCHAR(64) PRIMARY KEY,
+        repo VARCHAR(64),
+        base VARCHAR(64),
+        version VARCHAR(64),
+        descr VARCHAR(2028),
+        csize BIGINT,
+        isize BIGINT,
+        sha256sum VARCHAR(64),
+        pgpsig VARCHAR(8192),
+        arch VARCHAR(32),
+        depends VARCHAR(2048)
+    ) WITH SYSTEM VERSIONING""".format(
+        distros=",".join([f"'{d}'" for d in config["distributions"]]),
+        architectures=",".join([f"'{a}'" for a in config["architectures"]]),
+    )
+)
