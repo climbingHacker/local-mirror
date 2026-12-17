@@ -184,6 +184,24 @@ class mirror:
         self.db.commit()
         return True
 
+    def clean_cache(self):
+        start_path = f"{self.localpath}/pool"
+        for root, dirs, files in os.walk(start_path):
+            for file in files:
+                path = root.replace(f"{self.localpath}/", "") # form path like in db
+                path = os.path.join(path, file)
+                self.db_cursor.execute("""SELECT * from packages WHERE filename = %s """, ([path]))
+                tmp = self.db_cursor.fetchall()
+                if not tmp:
+                    os.remove(os.path.join(root, file))
+                    print(f"rmed {file}")
+
+    def sync_cache(self):
+        self.db_cursor.execute("SELECT * FROM packages_tracked")
+        packages = self.db_cursor.fetchall()
+        for package in packages:
+            self.db_cursor.execute("""SELECT filename from packages WHERE name = %s AND distro = %s AND arch = %s """, ([package[0], ]))
+            
 
 class distro:
     components = ["main", "contrib", "non-free", "non-free-firmware"]
