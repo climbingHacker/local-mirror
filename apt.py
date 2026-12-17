@@ -14,7 +14,7 @@ class mirror:
             return 0
         return 1
 
-    def __init__(self, url, db=None, distros=None, mirrorPath=None, gpg=None):
+    def __init__(self, url, db=None, distros=None, mirrorPath="./mirror", gpg=None):
         """
         Initializes a new instance of the mirror class.
         Args:
@@ -55,7 +55,7 @@ class mirror:
                                     date = VALUES(date),
                                     architecture = VALUES(architecture),
                                     components = VALUES(components)
-"""
+                                    """
         data = []
         for distro in self.distros:
             release_response = requests.get(f"{self.url}/dists/{distro.name}/InRelease")
@@ -107,11 +107,11 @@ class mirror:
                             response.content
                         )  # Decompress the response content
                         f = f.decode("utf-8")  # Decode the decompressed content
-                        folder_path = Path((f"mirror/{distro.name}/{component}/binary-{arch}"))
+                        folder_path = Path((f"{self.localpath}/{distro.name}/{component}/binary-{arch}"))
                         if not folder_path.exists():
                             print(f"created folder: {folder_path}")
                             folder_path.mkdir(parents=True)
-                        with open(f"mirror/{distro.name}/{component}/binary-{arch}/Packages.gz", "wb+" ) as file:
+                        with open(f"{self.localpath}/{distro.name}/{component}/binary-{arch}/Packages.gz", "wb+" ) as file:
                             file.write(response.content)
 
                         for line in f.splitlines():
