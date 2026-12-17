@@ -7,7 +7,7 @@ import gnupg
 import datetime
 import tarfile
 import io
-import json
+import shutil
 
 class mirror:
     def __checkdb(self):
@@ -55,8 +55,8 @@ class mirror:
         if not self._mirror__checkdb:
             return 0
         sql_package_query = """-- sql
-                                    INSERT INTO packages (filename, name, repo, base, version, descr, csize, isize, sha256sum, pgpsig, arch, depends) 
-                                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                                    INSERT INTO packages (filename, name, repo, base, version, descr, csize, isize, sha256sum, arch, depends) 
+                                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                                     ON DUPLICATE KEY UPDATE
                                     filename = VALUES(filename),
                                     repo = VALUES(repo),
@@ -66,7 +66,6 @@ class mirror:
                                     csize = VALUES(csize),
                                     isize = VALUES(isize),
                                     sha256sum = VALUES(sha256sum),
-                                    pgpsig = VALUES(pgpsig),
                                     arch = VALUES(arch),
                                     depends = VALUES(depends)
                                     """
@@ -92,11 +91,10 @@ class mirror:
                                     datafrag["CSIZE"],
                                     datafrag["ISIZE"],
                                     datafrag["SHA256SUM"],
-                                    datafrag["PGPSIG"],
                                     datafrag["ARCH"],
                                     datafrag["DEPENDS"],
                                 ]
                             )
+                    shutil.rmtree("./tmp")
         self.db_cursor.executemany(sql_package_query, data)
         self.db.commit()
-        return self

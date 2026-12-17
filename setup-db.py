@@ -103,11 +103,16 @@ db_cursor.execute(
         csize BIGINT,
         isize BIGINT,
         sha256sum VARCHAR(64),
-        pgpsig VARCHAR(8192),
         arch VARCHAR(32),
         depends VARCHAR(2048)
-    ) WITH SYSTEM VERSIONING""".format(
+    ) """.format(
         distros=",".join([f"'{d}'" for d in config["distributions"]]),
         architectures=",".join([f"'{a}'" for a in config["architectures"]]),
     )
+)
+db_cursor.execute("""-- sql
+        CREATE TABLE IF NOT EXISTS packages_tracked (
+        package VARCHAR(64) NOT NULL PRIMARY KEY,
+        repo VARCHAR(255)
+        )"""
 )
