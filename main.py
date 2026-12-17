@@ -45,7 +45,8 @@ def serveRelease(dist):
 
 @app.route("/debian/pool/<component>/<letter>/<package>/<filename>")
 def package(component, letter, package, filename):
-    if (mirror.package_tracked(package)
+    metadata = mirror.get_pkg_metadata(f"pool/{component}/{letter}/{package}/{filename}")
+    if (mirror.package_tracked(metadata["package"], metadata['dist'], metadata['arch'])
         and Path(f"mirror/pool/{component}/{letter}/{package}/{filename}").exists()
     ):
         path = Path(f"mirror/pool/{component}/{letter}/{package}/{filename}")
@@ -82,7 +83,7 @@ def package(component, letter, package, filename):
                 f"mirror/pool/{component}/{letter}/{package}/{filename}.part",
                 f"mirror/pool/{component}/{letter}/{package}/{filename}",
             )
-            mirror.track_package(package)
+            mirror.track_package(metadata["package"], metadata['dist'], metadata['arch'])
 
     if req.status_code == 200:
         return flask.Response(generator())
@@ -90,4 +91,5 @@ def package(component, letter, package, filename):
 
 if __name__ == "__main__":
     mirror.syncdb()
-    app.run(host="0.0.0.0", port=5000, debug=True)
+    mirror.clean_cache()
+    app.run(host="0.0.0.0", port=5000, debug=True, use_reloader=False)
