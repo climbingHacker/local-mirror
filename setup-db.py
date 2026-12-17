@@ -50,15 +50,16 @@ db_cursor.execute(
 db_cursor.execute(
     """-- sql
     CREATE TABLE IF NOT EXISTS packages (
-        package VARCHAR(255) PRIMARY KEY,
-        distro ENUM({distros}),
-        arch ENUM({architectures}),
+        package VARCHAR(255) NOT NULL,
+        distro ENUM({distros}) NOT NULL,
+        arch ENUM({architectures}) NOT NULL,
         component VARCHAR(255),
         version VARCHAR(255),
         filename VARCHAR(255),
         size BIGINT,
-        sha256sum VARCHAR(64)
-    ) WITH SYSTEM VERSIONING""".format(
+        sha256sum VARCHAR(64),
+        PRIMARY KEY (package, distro, arch)
+    ) """.format(
         distros=",".join([f"'{d}'" for d in config["distributions"]]),
         architectures=",".join([f"'{a}'" for a in config["architectures"]]),
     )

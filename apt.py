@@ -37,8 +37,6 @@ class mirror:
                                     INSERT INTO packages (package, distro, arch, component, version, filename, size, sha256sum) 
                                     VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
                                     ON DUPLICATE KEY UPDATE
-                                    distro = VALUES(distro),
-                                    arch = VALUES(arch),
                                     component = VALUES(component),
                                     version = VALUES(version),
                                     filename = VALUES(filename),
@@ -165,21 +163,32 @@ class mirror:
 
     #def generateInRelease(self, dist):
 
-    def package_tracked(self, name):
+    def get_pkg_metadata(self, filename):
+        self.db_cursor.execute("""SELECT package, distro, arch from packages WHERE filename = %s """, ([filename]))
+        data = self.db_cursor.fetchone()
+        if data:
+            self.db_cursor.fetchall() # TODO: remove sketchy hack
+            return {
+                'package' : data[0],
+                'dist' : data[1],
+                'arch' : data[2]
+                }
+
+    def package_tracked(self, name, dist=None, arch=None):
         if not self._mirror__checkdb:
             return 0
         self.db_cursor.execute(
-            "SELECT * FROM packages_tracked WHERE package = %s", ([name])
+            "SELECT * FROM packages_tracked WHERE package = %s AND distro = %s AND arch = %s", ([name, dist, arch])
         )
         if self.db_cursor.fetchone():
             return True
         return False
 
-    def track_package(self, name):
+    def track_package(self, name, dist=None, arch=None):
         if not self._mirror__checkdb:
             return 0
         self.db_cursor.execute(
-            "INSERT INTO packages_tracked (package) VALUES (%s)", ([name])
+            "INSERT INTO packages_tracked (package, distro, arch) VALUES (%s, %s, %s)", ([name, dist, arch])
         )
         self.db.commit()
         return True
